@@ -25,13 +25,6 @@ export default function DashboardPage() {
         />
 
         <AnalyticsCard title="Messages" value={data?.totalMessages ?? 0} />
-{/* 
-        <AnalyticsCard title="Tokens" value={data?.tokenUsage ?? 0} />
-
-        <AnalyticsCard
-          title="Avg Response"
-          value={`${data?.averageResponseTime ?? 0} ms`}
-        /> */}
       </div>
     </div>
   );

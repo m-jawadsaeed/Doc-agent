@@ -20,14 +20,6 @@ export default function ProfilePage() {
 
             <p>{user?.email}</p>
           </div>
-
-          <div>
-            <label className="text-zinc-500">Role</label>
-
-            <p>
-              <p>{user?.role ?? "USER"}</p>
-            </p>
-          </div>
         </div>
       </div>
     </div>
