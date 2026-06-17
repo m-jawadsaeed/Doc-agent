@@ -59,15 +59,18 @@ model Document {
 
 model DocumentChunk {
   id         String   @id @default(uuid())
-  documentId String
 
   content    String
 
   metadata   Json?
 
-  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  embedding  Unsupported("vector")
 
-  createdAt  DateTime @default(now())
+  documentId String
+
+  document   Document @relation(fields: [documentId], references: [id])
+
+  createdAt DateTime @default(now())
 }
 
 model Conversation {

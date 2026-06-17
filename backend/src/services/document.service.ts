@@ -4,8 +4,6 @@ import { enqueueDocumentProcessing } from "../queues/document.queue.js";
 
 import { DocumentRepository } from "../repositories/document.repository.js";
 
-import { prisma } from "../config/prisma.js";
-
 export class DocumentService {
   private readonly documents = new DocumentRepository();
 
@@ -14,9 +12,9 @@ export class DocumentService {
     filename: string,
     storagePath: string,
   ) {
-    const document = await this.documents.create(userId, filename, storagePath);
+    const document = await this.documents.create(userId, filename, "");
 
-    await enqueueDocumentProcessing(document.id);
+    await enqueueDocumentProcessing(document.id, storagePath);
 
     return document;
   }
@@ -25,42 +23,13 @@ export class DocumentService {
     return this.documents.findById(documentId);
   }
 
-  public async getUserDocuments(userId: string) {
-    return prisma.document.findMany({
-      where: {
-        userId,
-      },
-
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+  public async deleteDocument(id: string, userId: string) {
+    return this.documents.delete(id, userId);
   }
 
-  public async deleteDocument(documentId: string, userId: string) {
-    const document = await prisma.document.findFirst({
-      where: {
-        id: documentId,
-        userId,
-      },
-    });
-
-    if (!document) {
-      throw new Error("Document not found");
-    }
-
+  public async removeTempFile(path: string) {
     try {
-      await fs.unlink(document.storagePath);
-    } catch {
-      console.log("Physical file already removed");
-    }
-
-    await prisma.document.delete({
-      where: {
-        id: documentId,
-      },
-    });
-
-    return true;
+      await fs.unlink(path);
+    } catch {}
   }
 }

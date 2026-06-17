@@ -11,7 +11,7 @@ const controller = new ConversationController();
 router.use(authenticate);
 
 router.get("/", controller.list);
-
+router.get("/:id/messages", controller.messages);
 router.get("/:id", controller.getById);
 
 router.post("/", controller.create);

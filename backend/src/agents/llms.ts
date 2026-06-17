@@ -1,6 +1,6 @@
 import { ChatOpenAI } from "@langchain/openai";
 
-import { searchDocumentTool } from "../tools/searchDocument.tool.js";
+import { searchDocumentTool } from "../tools/document-search.tool.js";
 
 import { summarizeDocumentTool } from "../tools/summarizeDocument.tool.js";
 

@@ -18,6 +18,45 @@ export class MessageRepository {
       },
     });
   }
+  public async getHistory(conversationId: string) {
+    return prisma.message.findMany({
+      where: {
+        conversationId,
+      },
+
+      orderBy: {
+        createdAt: "asc",
+      },
+
+      take: 20,
+    });
+  }
+  public async getConversationHistory(conversationId: string, limit = 20) {
+    return prisma.message.findMany({
+      where: {
+        conversationId,
+      },
+
+      orderBy: {
+        createdAt: "asc",
+      },
+
+      take: limit,
+    });
+  }
+  public async findConversationHistory(conversationId: string) {
+    return prisma.message.findMany({
+      where: {
+        conversationId,
+      },
+
+      orderBy: {
+        createdAt: "asc",
+      },
+
+      take: 20,
+    });
+  }
 
   public async getConversationMessages(conversationId: string) {
     return prisma.message.findMany({

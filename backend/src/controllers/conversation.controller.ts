@@ -90,6 +90,42 @@ export class ConversationController {
 
     res.status(201).json(conversation);
   };
+  messages = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      res.status(401).json({
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const conversationId = String(req.params.id);
+
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        id: conversationId,
+        userId: req.user.userId,
+      },
+    });
+
+    if (!conversation) {
+      res.status(404).json({
+        message: "Conversation not found",
+      });
+      return;
+    }
+
+    const messages = await prisma.message.findMany({
+      where: {
+        conversationId,
+      },
+
+      orderBy: {
+        createdAt: "asc",
+      },
+    });
+
+    res.json(messages);
+  };
 
   delete = async (req: Request, res: Response): Promise<void> => {
     if (!req.user) {

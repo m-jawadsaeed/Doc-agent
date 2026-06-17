@@ -9,65 +9,78 @@ export function useStreamChat() {
 
   const [answer, setAnswer] = useState("");
 
+  const [error, setError] = useState<string | null>(null);
+
   async function stream(
     conversationId: string,
     question: string,
   ): Promise<void> {
-    setStreaming(true);
+    try {
+      setStreaming(true);
 
-    setAnswer("");
+      setAnswer("");
 
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/chat/stream`,
-      {
-        method: "POST",
+      setError(null);
 
-        headers: {
-          Authorization: `Bearer ${token}`,
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/chat/stream`,
+        {
+          method: "POST",
 
-          "Content-Type": "application/json",
+          headers: {
+            Authorization: `Bearer ${token}`,
+
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            conversationId,
+            question,
+          }),
         },
+      );
 
-        body: JSON.stringify({
-          conversationId,
-          question,
-        }),
-      },
-    );
-
-    if (!response.body) {
-      return;
-    }
-
-    const reader = response.body.getReader();
-
-    const decoder = new TextDecoder();
-
-    while (true) {
-      const result = await reader.read();
-
-      if (result.done) {
-        break;
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status})`);
       }
 
-      const chunk = decoder.decode(result.value);
+      if (!response.body) {
+        throw new Error("No response body");
+      }
 
-      const lines = chunk.split("\n");
+      const reader = response.body.getReader();
 
-      for (const line of lines) {
-        if (line.startsWith("data:")) {
-          const tokenText = line.replace("data:", "");
+      const decoder = new TextDecoder();
 
-          setAnswer((previous) => previous + tokenText);
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) {
+          break;
+        }
+
+        const chunk = decoder.decode(value);
+
+        const lines = chunk.split("\n");
+
+        for (const line of lines) {
+          if (line.startsWith("data:")) {
+            const tokenText = line.replace("data:", "");
+
+            setAnswer((previous) => previous + tokenText);
+          }
         }
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chat failed");
+    } finally {
+      setStreaming(false);
     }
-
-    setStreaming(false);
   }
 
   return {
     answer,
+    error,
     stream,
     streaming,
   };
