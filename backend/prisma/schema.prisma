@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id String @id @default(uuid())
+
+  email String @unique
+
+  passwordHash String
+
+  role UserRole @default(USER)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  documents Document[]
+
+  conversations Conversation[]
+
+  refreshTokens RefreshToken[]
+
+  auditLogs AuditLog[]
+}
+enum UserRole {
+  USER
+  ADMIN
+}
+model Document {
+  id            String   @id @default(uuid())
+
+  userId        String
+
+  name          String
+
+  storagePath   String
+
+  status        DocumentStatus
+
+  extractedText String?
+
+  summary       String?
+
+  createdAt     DateTime @default(now())
+
+  updatedAt     DateTime @updatedAt
+
+  user          User @relation(fields: [userId], references: [id])
+
+  chunks        DocumentChunk[]
+
+  @@index([userId])
+}
+
+model DocumentChunk {
+  id         String   @id @default(uuid())
+  documentId String
+
+  content    String
+
+  metadata   Json?
+
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  createdAt  DateTime @default(now())
+}
+
+model Conversation {
+  id        String   @id @default(uuid())
+
+  userId    String
+
+  title     String
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  messages Message[]
+}
+
+model Message {
+  id String @id @default(uuid())
+
+  conversationId String
+
+  role MessageRole
+
+  content String
+
+  tokenCount Int
+
+  createdAt DateTime @default(now())
+
+  conversation Conversation @relation(fields:[conversationId], references:[id])
+}
+
+model RefreshToken {
+  id String @id @default(uuid())
+
+  token String
+
+  expiresAt DateTime
+
+  userId String
+
+  user User @relation(fields:[userId], references:[id])
+}
+
+model AuditLog {
+  id String @id @default(uuid())
+
+  userId String
+
+  action String
+
+  metadata Json
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields:[userId], references:[id])
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum DocumentStatus {
+  PROCESSING
+  READY
+  FAILED
+}
