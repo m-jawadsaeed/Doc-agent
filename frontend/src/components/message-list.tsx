@@ -1,4 +1,4 @@
-import type{ Message } from "../types/chat.types";
+import type { Message } from "../types/chat.types";
 import { AutoScroll } from "./auto-scroll";
 
 interface Props {
@@ -9,32 +9,31 @@ interface Props {
 export function MessageList({ messages, streamedAnswer }: Props) {
   return (
     <AutoScroll>
-      <div
-        className="
-        flex-1
-        overflow-y-auto
-        "
-      >
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className="
-            mb-4
-            "
-          >
-            <strong>{message.role}</strong>
+      <div className="h-full overflow-y-auto">
+        <div className="max-w-4xl mx-auto py-8">
+          {messages.map((message) => {
+            const isUser = message.role.toLowerCase() === "user";
 
-            <p>{message.content}</p>
-          </div>
-        ))}
+            return (
+              <div
+                key={message.id}
+                className={`px-6 py-8 ${!isUser ? "bg-[#1b1b1b]" : ""}`}
+              >
+                <div className="max-w-3xl mx-auto">
+                  <div className={isUser ? "text-white" : "text-zinc-200"}>
+                    {message.content}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
 
-        {streamedAnswer && (
-          <div>
-            <strong>ASSISTANT</strong>
-
-            <p>{streamedAnswer}</p>
-          </div>
-        )}
+          {streamedAnswer && (
+            <div className="px-6 py-8 bg-[#1b1b1b]">
+              <div className="max-w-3xl mx-auto">{streamedAnswer}</div>
+            </div>
+          )}
+        </div>
       </div>
     </AutoScroll>
   );

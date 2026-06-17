@@ -1,7 +1,7 @@
 export interface DashboardAnalytics {
-  documents: number;
-  conversations: number;
-  messages: number;
+  totalDocuments: number;
+  totalConversations: number;
+  totalMessages: number;
   tokenUsage: number;
   averageResponseTime: number;
 }

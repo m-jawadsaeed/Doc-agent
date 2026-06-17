@@ -1,12 +1,40 @@
-:root {
-  --bg: #212121;
-  --sidebar: #171717;
-  --card: #2f2f2f;
+/* @tailwind base;
+@tailwind components;
+@tailwind utilities; */
 
-  --border: #3f3f46;
+html,
+body,
+#root {
+  height: 100%;
+}
 
-  --text: #ececec;
-  --text-muted: #a1a1aa;
+body {
+  margin: 0;
+  background: #0f0f0f;
+  color: #ececec;
+  font-family:
+    Inter,
+    system-ui,
+    sans-serif;
+}
 
-  --accent: #10a37f;
+* {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #171717;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #404040;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #525252;
 }

@@ -4,8 +4,16 @@ import healthRoutes from "./health.routes.js";
 import authRoutes from "./auth.routes.js";
 import documentRoutes from "../routes/document.routes.js"
 import { chatRateLimit } from "../middleware/rateLimit.middleware.js";
+import analyticsRoutes from "./analytics.routes.js";
+
+import conversationRoutes from "./conversation.routes.js";
+import userRoutes from "./user.routes.js";
 const router = Router();
 
+router.use("/users", userRoutes);
+
+router.use("/conversations", conversationRoutes);
+router.use("/analytics", analyticsRoutes);
 router.use("/health", healthRoutes);
 
 router.use("/auth", authRoutes);

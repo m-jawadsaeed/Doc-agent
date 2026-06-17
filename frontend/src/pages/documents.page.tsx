@@ -1,9 +1,7 @@
 import { DocumentUpload } from "../components/document-upload";
-
 import { DocumentCard } from "../components/document-card";
 
 import { useDocuments } from "../hooks/useDocuments";
-
 import { useDeleteDocument } from "../hooks/useDeleteDocument";
 
 export default function DocumentsPage() {
@@ -16,25 +14,16 @@ export default function DocumentsPage() {
   }
 
   return (
-    <div>
-      <h1
-        className="
-        text-3xl
-        mb-6
-        "
-      >
-        Documents
-      </h1>
+    <div className="h-full overflow-y-auto p-8">
+      <div className="mb-8">
+        <h1 className="text-4xl font-bold">Documents</h1>
+
+        <p className="text-zinc-400 mt-2">Manage uploaded files</p>
+      </div>
 
       <DocumentUpload />
 
-      <div
-        className="
-        mt-6
-        grid
-        gap-4
-        "
-      >
+      <div className="grid gap-4 mt-8">
         {data?.map((document) => (
           <DocumentCard
             key={document.id}

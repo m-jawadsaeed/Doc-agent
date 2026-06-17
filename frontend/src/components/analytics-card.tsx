@@ -5,32 +5,10 @@ interface Props {
 
 export function AnalyticsCard({ title, value }: Props) {
   return (
-    <div
-      className="
-      border
-      rounded-lg
-      p-5
-      bg-white
-      "
-    >
-      <p
-        className="
-        text-sm
-        text-gray-500
-        "
-      >
-        {title}
-      </p>
+    <div className="bg-[#171717] border border-zinc-800 rounded-3xl p-6 hover:border-zinc-700 transition">
+      <p className="text-zinc-500 text-sm">{title}</p>
 
-      <h2
-        className="
-        text-3xl
-        font-bold
-        mt-2
-        "
-      >
-        {value}
-      </h2>
+      <h2 className="text-4xl font-bold mt-3">{value}</h2>
     </div>
   );
 }

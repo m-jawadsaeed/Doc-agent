@@ -1,6 +1,7 @@
 export interface User {
   id: string;
   email: string;
+  role: string;
 }
 
 export interface LoginRequest {
@@ -16,4 +17,5 @@ export interface RegisterRequest {
 export interface AuthResponse {
   user: User;
   accessToken: string;
+  refreshToken: string;
 }
