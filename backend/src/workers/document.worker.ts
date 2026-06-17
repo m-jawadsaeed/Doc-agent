@@ -1,7 +1,6 @@
-import fs from "node:fs/promises";
-
 import { Worker, Job } from "bullmq";
-import { PDFParse } from "pdf-parse";
+
+import PDFParse from "pdf-parse";
 
 import { bullmqConnection } from "../config/bullmq.js";
 
@@ -13,51 +12,43 @@ import { DocumentRepository } from "../repositories/document.repository.js";
 
 import { DocumentChunkRepository } from "../repositories/documentChunk.repository.js";
 
-import { logger } from "../utils/logger.js";
-
 interface DocumentJobData {
   documentId: string;
+
+  pdfBase64: string;
 }
 
-const embeddingService = new EmbeddingService();
+const embeddings = new EmbeddingService();
 
-const documentRepository = new DocumentRepository();
+const documents = new DocumentRepository();
 
-const chunkRepository = new DocumentChunkRepository();
+const chunksRepo = new DocumentChunkRepository();
 
 async function processDocument(job: Job<DocumentJobData>): Promise<void> {
-  const { documentId } = job.data;
+  const { documentId, pdfBase64 } = job.data;
 
-  const document = await documentRepository.findById(documentId);
+  const document = await documents.findById(documentId);
 
   if (!document) {
-    throw new Error(`Document ${documentId} not found`);
+    throw new Error("Document not found");
   }
 
   try {
-    const buffer = await fs.readFile(document.storagePath);
+    const buffer = Buffer.from(pdfBase64, "base64");
 
-    const parser = new PDFParse({
-      data: buffer,
-    });
+    const parsed = await PDFParse(buffer);
 
-    const parsed = await parser.getText();
+    const chunks = await splitText(parsed.text);
 
-    await parser.destroy();
+    const vectors = await embeddings.createEmbeddings(chunks);
 
-    const extractedText = parsed.text;
-
-    const chunks = await splitText(extractedText);
-
-    const embeddings = await embeddingService.createEmbeddings(chunks);
-
-    await chunkRepository.createMany(
+    await chunksRepo.createMany(
       chunks.map((content, index) => ({
         documentId,
 
         content,
 
-        embedding: embeddings[index],
+        embedding: vectors[index],
 
         metadata: {
           filename: document.filename,
@@ -67,35 +58,19 @@ async function processDocument(job: Job<DocumentJobData>): Promise<void> {
       })),
     );
 
-    await documentRepository.updateStatus(documentId, "READY");
-
-    await fs.unlink(document.storagePath);
-
-    logger.info(
-      {
-        documentId,
-        chunks: chunks.length,
-      },
-      "Document processed",
-    );
+    await documents.updateStatus(documentId, "READY");
   } catch (error) {
-    await documentRepository.updateStatus(documentId, "FAILED");
-
-    logger.error(
-      {
-        documentId,
-        err: error,
-      },
-      "Document processing failed",
-    );
+    await documents.updateStatus(documentId, "FAILED");
 
     throw error;
   }
 }
 
-export const documentWorker = new Worker<DocumentJobData>(
+export const documentWorker = new Worker(
   "document-processing",
+
   processDocument,
+
   {
     connection: bullmqConnection,
 

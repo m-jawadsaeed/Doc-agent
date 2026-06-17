@@ -17,14 +17,15 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-5">
-        <AnalyticsCard title="Documents" value={data?.totalDocuments ?? 0} />
+        <AnalyticsCard title="Documents" value={data?.documents ?? 0} />
 
-        <AnalyticsCard
-          title="Conversations"
-          value={data?.totalConversations ?? 0}
-        />
+        <AnalyticsCard title="Indexed Docs" value={data?.readyDocuments ?? 0} />
 
-        <AnalyticsCard title="Messages" value={data?.totalMessages ?? 0} />
+        <AnalyticsCard title="Conversations" value={data?.conversations ?? 0} />
+
+        <AnalyticsCard title="Messages" value={data?.messages ?? 0} />
+
+        <AnalyticsCard title="Tokens" value={data?.tokenUsage ?? 0} />
       </div>
     </div>
   );

@@ -1,27 +1,57 @@
 import { prisma } from "../config/prisma.js";
 
 export class DocumentRepository {
-  async create(userId: string, name: string, storagePath: string) {
+  public async create(userId: string, filename: string) {
     return prisma.document.create({
       data: {
         userId,
-        name,
-        storagePath,
+
+        filename,
+
         status: "PROCESSING",
       },
     });
   }
 
-  async updateStatus(id: string, status: "READY" | "FAILED") {
+  public async updateStatus(id: string, status: "READY" | "FAILED") {
     return prisma.document.update({
-      where: { id },
-      data: { status },
+      where: {
+        id,
+      },
+
+      data: {
+        status,
+      },
     });
   }
 
-  async findById(id: string) {
+  public async findById(id: string) {
     return prisma.document.findUnique({
-      where: { id },
+      where: {
+        id,
+      },
+    });
+  }
+
+  public async findAllByUser(userId: string) {
+    return prisma.document.findMany({
+      where: {
+        userId,
+      },
+
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+  }
+
+  public async delete(documentId: string, userId: string) {
+    return prisma.document.deleteMany({
+      where: {
+        id: documentId,
+
+        userId,
+      },
     });
   }
 }

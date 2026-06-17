@@ -1,32 +1,44 @@
-import { EmbeddingService } from "./embedding.service.js";
+import { HybridRetrievalService } from "./hybrid-retrieval.service.js";
 
-import { DocumentChunkRepository } from "../repositories/documentChunk.repository.js";
+export interface Citation {
+  filename: string;
+  similarity: number;
+  excerpt: string;
+}
 
 export interface RetrievalResult {
   context: string;
-  sources: string[];
+  citations: Citation[];
 }
 
 export class RetrievalService {
-  private readonly embeddings = new EmbeddingService();
-
-  private readonly chunks = new DocumentChunkRepository();
+  private readonly hybrid = new HybridRetrievalService();
 
   public async retrieve(
     userId: string,
     question: string,
   ): Promise<RetrievalResult> {
-    const embedding = await this.embeddings.createEmbedding(question);
+    const result = await this.hybrid.retrieve(userId, question);
 
-    const chunks = await this.chunks.similaritySearch(userId, embedding);
+    const vectorContext = result.vectorResults.map((item) => item.content);
 
-    const context = chunks.map((chunk) => chunk.content).join("\n\n");
+    const keywordContext = result.keywordResults.map((item) => item.content);
 
-    const sources = [...new Set(chunks.map((chunk) => chunk.filename))];
+    const merged = [...vectorContext, ...keywordContext];
+
+    const uniqueContext = [...new Set(merged)];
+
+    const citations = result.vectorResults.map((item) => ({
+      filename: item.filename,
+      similarity: item.similarity,
+      excerpt:
+        item.content.length > 300 ? item.content.slice(0, 300) : item.content,
+    }));
 
     return {
-      context,
-      sources,
+      context: uniqueContext.join("\n\n"),
+
+      citations,
     };
   }
 }

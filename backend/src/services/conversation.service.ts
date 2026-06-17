@@ -1,9 +1,14 @@
-import { MessageRepository } from "../repositories/message.repository.js";
+import { llm } from "./llm.service.js";
 
-export class ConversationService {
-  private readonly messages = new MessageRepository();
+export async function generateConversationTitle(question: string) {
+  const response = await llm.invoke(`
+Generate a short title
+(max 5 words)
 
-  async loadHistory(conversationId: string) {
-    return this.messages.getConversationMessages(conversationId);
-  }
+Question:
+
+${question}
+`);
+
+  return String(response.content).replace(/"/g, "").trim();
 }

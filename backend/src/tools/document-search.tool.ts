@@ -1,39 +1,30 @@
-import { tool }
-from "@langchain/core/tools";
+import { tool } from "@langchain/core/tools";
 
 import { z } from "zod";
 
-import { RetrievalService }
-from "../services/retrieval.service.js";
+import { RetrievalService } from "../services/retrieval.service.js";
 
-const retrieval =
-  new RetrievalService();
+const retrieval = new RetrievalService();
 
-export const documentSearchTool =
-  tool(
-    async ({
-      userId,
-      question,
-    }) => {
+export const documentSearchTool = tool(
+  async ({ userId, question }) => {
+    const result = await retrieval.retrieve(userId, question);
 
-      const context =
-        await retrieval.retrieve(
-          userId,
-          question,
-        );
+    return JSON.stringify({
+      context: result.context,
 
-      return context;
-    },
-    {
-      name: "document_search",
+      sources: result.sources,
+    });
+  },
+  {
+    name: "document_search",
 
-      description:
-        "Search uploaded user documents",
+    description: "Search uploaded documents using vector retrieval",
 
-      schema: z.object({
-        userId: z.string(),
+    schema: z.object({
+      userId: z.string(),
 
-        question: z.string(),
-      }),
-    },
-  );
+      question: z.string(),
+    }),
+  },
+);

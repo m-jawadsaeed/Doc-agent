@@ -32,27 +32,25 @@ enum UserRole {
   ADMIN
 }
 model Document {
-  id            String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  userId        String
+  userId String
 
-  name          String
+  filename String
 
-  storagePath   String
-
-  status        DocumentStatus
+  status DocumentStatus
 
   extractedText String?
 
-  summary       String?
+  summary String?
 
-  createdAt     DateTime @default(now())
+  createdAt DateTime @default(now())
 
-  updatedAt     DateTime @updatedAt
+  updatedAt DateTime @updatedAt
 
-  user          User @relation(fields: [userId], references: [id])
+  user User @relation(fields:[userId], references:[id])
 
-  chunks        DocumentChunk[]
+  chunks DocumentChunk[]
 
   @@index([userId])
 }
@@ -139,4 +137,39 @@ enum DocumentStatus {
   PROCESSING
   READY
   FAILED
+}
+
+model ConversationMemory {
+  id             String @id @default(uuid())
+
+  conversationId String @unique
+
+  summary        String
+
+  updatedAt      DateTime @updatedAt
+}
+
+
+model ToolExecution {
+id String @id @default(uuid())
+
+conversationId String
+
+toolName String
+
+input Json
+
+output Json
+
+createdAt DateTime @default(now())
+}
+
+model ToolUsage {
+  id String @id @default(uuid())
+
+  userId String
+
+  toolName String
+
+  createdAt DateTime @default(now())
 }

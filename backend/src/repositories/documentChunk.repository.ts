@@ -11,15 +11,11 @@ export class DocumentChunkRepository {
   public async similaritySearch(
     userId: string,
     embedding: number[],
-    limit = 10,
+    limit = 8,
   ): Promise<SimilarChunk[]> {
-    const vectorLiteral =
-      `[${embedding.join(",")}]`;
+    const vectorLiteral = `[${embedding.join(",")}]`;
 
-    const results =
-      await prisma.$queryRaw<
-        SimilarChunk[]
-      >`
+    const results = await prisma.$queryRaw<SimilarChunk[]>`
 
       SELECT
         dc.id,
@@ -36,18 +32,25 @@ export class DocumentChunkRepository {
       INNER JOIN "Document" d
       ON d.id = dc."documentId"
 
-      WHERE d."userId" = ${userId}
+      WHERE
+        d."userId" = ${userId}
+
+      AND
+        (
+          1 -
+          (
+            dc.embedding <=>
+            ${vectorLiteral}::vector
+          )
+        ) > 0.65
 
       ORDER BY
-      dc.embedding <=>
-      ${vectorLiteral}::vector
+        dc.embedding <=>
+        ${vectorLiteral}::vector
 
       LIMIT ${limit}
-
       `;
 
-    return results.filter(
-      chunk => chunk.similarity > 0.65,
-    );
+    return results;
   }
 }

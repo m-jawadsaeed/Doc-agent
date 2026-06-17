@@ -1,5 +1,3 @@
-import fs from "fs/promises";
-
 import { enqueueDocumentProcessing } from "../queues/document.queue.js";
 
 import { DocumentRepository } from "../repositories/document.repository.js";
@@ -10,11 +8,11 @@ export class DocumentService {
   public async uploadDocument(
     userId: string,
     filename: string,
-    storagePath: string,
+    pdfBuffer: Buffer,
   ) {
-    const document = await this.documents.create(userId, filename, "");
+    const document = await this.documents.create(userId, filename);
 
-    await enqueueDocumentProcessing(document.id, storagePath);
+    await enqueueDocumentProcessing(document.id, pdfBuffer);
 
     return document;
   }
@@ -23,13 +21,11 @@ export class DocumentService {
     return this.documents.findById(documentId);
   }
 
-  public async deleteDocument(id: string, userId: string) {
-    return this.documents.delete(id, userId);
+  public async getUserDocuments(userId: string) {
+    return this.documents.findAllByUser(userId);
   }
 
-  public async removeTempFile(path: string) {
-    try {
-      await fs.unlink(path);
-    } catch {}
+  public async deleteDocument(documentId: string, userId: string) {
+    return this.documents.delete(documentId, userId);
   }
 }
