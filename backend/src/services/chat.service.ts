@@ -6,8 +6,6 @@ import { buildGraph } from "../agents/graph.js";
 
 import { MessageRepository } from "../repositories/message.repository.js";
 
-import { TokenService } from "./token.service.js";
-
 import { SemanticCacheService } from "./semantic-cache.service.js";
 
 import { ConversationMemoryService } from "./conversation-memory.service.js";
@@ -18,8 +16,6 @@ export class ChatService {
   private readonly graph = buildGraph();
 
   private readonly messages = new MessageRepository();
-
-  private readonly tokens = new TokenService();
 
   private readonly cache = new SemanticCacheService();
 
@@ -58,8 +54,7 @@ export class ChatService {
     await this.messages.create(
       conversationId,
       MessageRole.USER,
-      question,
-      this.tokens.countTokens(question),
+      question
     );
 
     const result = await this.graph.invoke({
@@ -78,7 +73,6 @@ export class ChatService {
       conversationId,
       MessageRole.ASSISTANT,
       answer,
-      this.tokens.countTokens(answer),
     );
 
     await this.memory.updateMemory(conversationId);
@@ -146,14 +140,12 @@ export class ChatService {
       conversationId,
       MessageRole.USER,
       question,
-      this.tokens.countTokens(question),
     );
 
     await this.messages.create(
       conversationId,
       MessageRole.ASSISTANT,
       finalAnswer,
-      this.tokens.countTokens(finalAnswer),
     );
 
     await this.memory.updateMemory(conversationId);

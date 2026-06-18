@@ -6,7 +6,6 @@ export class MessageRepository {
     conversationId: string,
     role: MessageRole,
     content: string,
-    tokenCount: number,
     citations?: Prisma.InputJsonValue,
   ) {
     return prisma.message.create({
@@ -14,7 +13,6 @@ export class MessageRepository {
         conversationId,
         role,
         content,
-        tokenCount,
         citations,
       },
     });

@@ -100,8 +100,6 @@ content        String
 
 citations      Json?
 
-tokenCount     Int
-
 createdAt      DateTime @default(now())
 
 conversation   Conversation @relation(fields: [conversationId], references: [id])
