@@ -44,7 +44,7 @@
     "tiktoken": "^1.0.22",
     "uuid": "^14.0.0",
     "winston": "^3.17.0",
-    "zod": "^3.25.67"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
