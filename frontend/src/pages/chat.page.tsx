@@ -28,14 +28,29 @@ export default function ChatPage() {
   const { data: messages = [] } = useMessages(conversationId);
 
   return (
-    <div className="h-full flex">
+    <div className="h-screen flex bg-[#212121] text-white">
       <ConversationList
         conversations={conversations}
         selected={conversationId}
         onSelect={setConversationId}
       />
 
-      <div className="flex-1">
+      <div className="flex-1 flex flex-col">
+        <div
+          className="
+          h-16
+          border-b
+          border-zinc-800
+          flex
+          items-center
+          px-6
+          text-lg
+          font-semibold
+        "
+        >
+          AI Document Assistant
+        </div>
+
         <ChatWindow
           messages={messages}
           answer={answer}

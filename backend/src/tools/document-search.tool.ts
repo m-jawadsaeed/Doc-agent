@@ -13,13 +13,14 @@ export const documentSearchTool = tool(
     return JSON.stringify({
       context: result.context,
 
-      sources: result.sources,
+      citations: result.citations,
     });
   },
+
   {
     name: "document_search",
 
-    description: "Search uploaded documents using vector retrieval",
+    description: "Search uploaded documents",
 
     schema: z.object({
       userId: z.string(),

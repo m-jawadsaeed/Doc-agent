@@ -18,11 +18,11 @@ export const summarizeDocumentTool = tool(
     const text = chunks.map((chunk) => chunk.content).join("\n\n");
 
     const response = await llm.invoke(`
-Summarize
-the following document:
+        Summarize
+        the following document:
 
-${text}
-`);
+        ${text}
+    `);
 
     return response.content;
   },

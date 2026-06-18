@@ -1,10 +1,6 @@
-import {
-  HumanMessage,
-  AIMessage,
-  SystemMessage,
-} from "@langchain/core/messages";
+import { HumanMessage, AIMessage, BaseMessage } from "@langchain/core/messages";
 
-import { MessageRole } from "@prisma/client";
+import { Message, MessageRole } from "@prisma/client";
 
 import { buildGraph } from "../agents/graph.js";
 
@@ -15,6 +11,8 @@ import { TokenService } from "./token.service.js";
 import { SemanticCacheService } from "./semantic-cache.service.js";
 
 import { ConversationMemoryService } from "./conversation-memory.service.js";
+
+import { setToolContext } from "../tools/tool-context.js";
 
 export class ChatService {
   private readonly graph = buildGraph();
@@ -32,7 +30,7 @@ export class ChatService {
     conversationId: string,
     question: string,
   ): Promise<string> {
-    const cacheKey = `chat:${conversationId}:${question.trim().toLowerCase()}`;
+    const cacheKey = `${conversationId}:${question.trim().toLowerCase()}`;
 
     const cached = await this.cache.get(cacheKey);
 
@@ -40,17 +38,22 @@ export class ChatService {
       return cached;
     }
 
+    setToolContext({
+      userId,
+      conversationId,
+    });
+
     const history = await this.messages.getRecentHistory(conversationId, 20);
 
-    const memorySummary = await this.memory.getMemory(conversationId);
+    const langchainHistory: BaseMessage[] = history.map(
+      (message: Message): BaseMessage => {
+        if (message.role === MessageRole.USER) {
+          return new HumanMessage(message.content);
+        }
 
-    const langchainHistory = history.map((message) => {
-      if (message.role === MessageRole.USER) {
-        return new HumanMessage(message.content);
-      }
-
-      return new AIMessage(message.content);
-    });
+        return new AIMessage(message.content);
+      },
+    );
 
     await this.messages.create(
       conversationId,
@@ -60,25 +63,16 @@ export class ChatService {
     );
 
     const result = await this.graph.invoke({
-      userId,
-
-      conversationId,
-
-      messages: [
-        new SystemMessage(`
-
-Conversation Memory:
-
-${memorySummary ?? "No memory available"}
-`),
-
-        ...langchainHistory,
-
-        new HumanMessage(question),
-      ],
+      messages: [...langchainHistory, new HumanMessage(question)],
     });
 
-    const answer = result.messages?.at(-1)?.content?.toString() ?? "";
+    const graphState = result as {
+      messages?: BaseMessage[];
+    };
+
+    const lastMessage = graphState.messages?.[graphState.messages.length - 1];
+
+    const answer = lastMessage?.content?.toString() ?? "";
 
     await this.messages.create(
       conversationId,
@@ -89,7 +83,7 @@ ${memorySummary ?? "No memory available"}
 
     await this.memory.updateMemory(conversationId);
 
-    await this.cache.set(cacheKey, answer, 3600);
+    await this.cache.set(cacheKey, answer);
 
     return answer;
   }
@@ -98,42 +92,46 @@ ${memorySummary ?? "No memory available"}
     userId: string,
     conversationId: string,
     question: string,
-  ) {
+  ): AsyncGenerator<string> {
+    setToolContext({
+      userId,
+      conversationId,
+    });
+
     const history = await this.messages.getRecentHistory(conversationId, 20);
 
-    const memorySummary = await this.memory.getMemory(conversationId);
-
-    const messages = [
-      new SystemMessage(`
-
-Conversation Memory:
-
-${memorySummary ?? "No memory available"}
-`),
-
-      ...history.map((item) => {
-        if (item.role === MessageRole.USER) {
-          return new HumanMessage(item.content);
+    const messages: BaseMessage[] = history.map(
+      (message: Message): BaseMessage => {
+        if (message.role === MessageRole.USER) {
+          return new HumanMessage(message.content);
         }
 
-        return new AIMessage(item.content);
-      }),
+        return new AIMessage(message.content);
+      },
+    );
 
-      new HumanMessage(question),
-    ];
+    messages.push(new HumanMessage(question));
 
     const stream = await this.graph.stream({
-      userId,
-
-      conversationId,
-
       messages,
     });
 
     let finalAnswer = "";
 
     for await (const chunk of stream) {
-      const content = chunk.messages?.at(-1)?.content?.toString() ?? "";
+      if (!chunk || typeof chunk !== "object") {
+        continue;
+      }
+
+      const firstValue = Object.values(chunk)[0];
+
+      const state = firstValue as {
+        messages?: BaseMessage[];
+      };
+
+      const lastMessage = state.messages?.[state.messages.length - 1];
+
+      const content = lastMessage?.content?.toString() ?? "";
 
       if (!content) {
         continue;

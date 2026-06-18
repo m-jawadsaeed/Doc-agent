@@ -31,6 +31,19 @@ export class MessageRepository {
       take: 20,
     });
   }
+  public async getRecentHistory(conversationId: string, limit = 20) {
+    return prisma.message.findMany({
+      where: {
+        conversationId,
+      },
+
+      orderBy: {
+        createdAt: "desc",
+      },
+
+      take: limit,
+    });
+  }
   public async getConversationHistory(conversationId: string, limit = 20) {
     return prisma.message.findMany({
       where: {

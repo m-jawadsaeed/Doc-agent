@@ -1,48 +1,69 @@
-import { createReactAgent } from "@langchain/langgraph/prebuilt";
+import { AIMessage } from "@langchain/core/messages";
 
-import { llm } from "../services/llm.service.js";
+import {
+  StateGraph,
+  MessagesAnnotation,
+  START,
+  END,
+} from "@langchain/langgraph";
+
+import { ToolNode } from "@langchain/langgraph/prebuilt";
+
+import { llmWithTools, SYSTEM_PROMPT } from "../services/llm.service.js";
 
 import { documentSearchTool } from "../tools/document-search.tool.js";
-
 import { summarizeDocumentTool } from "../tools/summarizeDocument.tool.js";
-
 import { listUserDocumentsTool } from "../tools/listUserDocuments.tool.js";
+import { getConversationHistoryTool } from "../tools/getConversationHistory.tool.js";
 import { getConversationMemoryTool } from "../tools/getConversationMemory.tool.js";
 
-import { getConversationHistoryTool } from "../tools/getConversationHistory.tool.js";
+const tools = [
+  documentSearchTool,
+  summarizeDocumentTool,
+  listUserDocumentsTool,
+  getConversationHistoryTool,
+  getConversationMemoryTool,
+];
+
+const toolNode = new ToolNode(tools);
+
+async function chatNode(state: typeof MessagesAnnotation.State) {
+  const response = await llmWithTools.invoke([
+    {
+      role: "system",
+      content: SYSTEM_PROMPT,
+    },
+    ...state.messages,
+  ]);
+
+  return {
+    messages: [response],
+  };
+}
+
+function shouldContinue(
+  state: typeof MessagesAnnotation.State,
+): "tools" | typeof END {
+  const lastMessage = state.messages[state.messages.length - 1];
+
+  if (
+    lastMessage instanceof AIMessage &&
+    Array.isArray(lastMessage.tool_calls) &&
+    lastMessage.tool_calls.length > 0
+  ) {
+    return "tools";
+  }
+
+  return END;
+}
 
 export function buildGraph() {
-  return createReactAgent({
-    llm,
+  const workflow = new StateGraph(MessagesAnnotation)
+    .addNode("chat", chatNode)
+    .addNode("tools", toolNode)
+    .addEdge(START, "chat")
+    .addConditionalEdges("chat", shouldContinue)
+    .addEdge("tools", "chat");
 
-    tools: [
-      documentSearchTool,
-
-      summarizeDocumentTool,
-      getConversationMemoryTool,
-
-      listUserDocumentsTool,
-
-      getConversationHistoryTool,
-    ],
-
-    messageModifier: `
-
-You are a production RAG assistant.
-
-Rules:
-
-1. Use documentSearchTool whenever user asks about uploaded files.
-
-2. Use summarizeDocumentTool when user asks for summary.
-
-3. Use listUserDocumentsTool when user asks what files exist.
-
-4. Use getConversationHistoryTool when user references previous chats.
-
-5. Never hallucinate.
-
-6. If information is not found in tools, say so.
-   `,
-  });
+  return workflow.compile();
 }

@@ -1,41 +1,61 @@
-import { useState } from "react";
+import { useDropzone } from "react-dropzone";
+
+import axios from "axios";
+
 import { UploadCloud } from "lucide-react";
-import { useUploadDocument } from "../hooks/useUploadDocument";
+
+import { useAuthStore } from "../store/auth.store";
 
 export function DocumentUpload() {
-  const upload = useUploadDocument();
+  const token =
+    useAuthStore((s) => s.accessToken);
 
-  const [file, setFile] = useState<File | null>(null);
+  const { getRootProps, getInputProps } =
+    useDropzone({
+      accept: {
+        "application/pdf": [".pdf"],
+      },
 
-  async function submit() {
-    if (!file) return;
+      onDrop: async (files) => {
+        const form = new FormData();
 
-    await upload.mutateAsync(file);
+        form.append("file", files[0]);
 
-    setFile(null);
-  }
+        await axios.post(
+          `${import.meta.env.VITE_API_URL}/documents/upload`,
+          form,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
+      },
+    });
 
   return (
-    <div className="bg-[#171717] border border-dashed border-zinc-700 rounded-3xl p-10 text-center">
-      <UploadCloud size={48} className="mx-auto mb-4 text-zinc-400" />
+    <div
+      {...getRootProps()}
+      className="
+      border-2
+      border-dashed
+      border-zinc-700
+      rounded-xl
+      p-8
+      text-center
+      cursor-pointer
+      hover:border-white
+      transition
+    "
+    >
+      <input {...getInputProps()} />
 
-      <h2 className="text-xl font-semibold">Upload PDF</h2>
-
-      <p className="text-zinc-500 mt-2">Drag & drop or select file</p>
-
-      <input
-        type="file"
-        accept=".pdf"
-        className="mt-6"
-        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+      <UploadCloud
+        className="mx-auto mb-4"
+        size={32}
       />
 
-      <button
-        onClick={submit}
-        className="mt-6 px-6 py-3 bg-white text-black rounded-xl font-medium"
-      >
-        Upload Document
-      </button>
+      <p>Drop PDF here</p>
     </div>
   );
 }

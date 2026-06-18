@@ -16,7 +16,12 @@ const schema = z.object({
 
   ACCESS_TOKEN_EXPIRES_IN: z.string(),
   REFRESH_TOKEN_EXPIRES_IN: z.string(),
-    OPENAI_API_KEY: z.string()
+  OPENAI_API_KEY: z.string(),
+  GROQ_API_KEY: z.string(),
+  MINIO_SECRET_KEY: z.string(),
+  MINIO_ACCESS_KEY: z.string(),
+  MINIO_PORT: z.string(),
+  MINIO_ENDPOINT: z.string()
 });
 
 export const env = schema.parse(process.env);

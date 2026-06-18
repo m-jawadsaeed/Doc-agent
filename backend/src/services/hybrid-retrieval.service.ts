@@ -4,10 +4,21 @@ import { EmbeddingService } from "./embedding.service.js";
 
 import { DocumentChunkRepository } from "../repositories/documentChunk.repository.js";
 
+export interface Citation {
+  filename: string;
+  similarity: number;
+  excerpt: string;
+}
+
 export interface RetrievalResult {
   context: string;
+  citations: Citation[];
+}
 
-  sources: string[];
+interface SearchResult {
+  content: string;
+  filename: string;
+  similarity: number;
 }
 
 export class HybridRetrievalService {
@@ -42,27 +53,37 @@ export class HybridRetrievalService {
       take: 5,
     });
 
-    const merged = [
-      ...vectorResults,
+    const merged: SearchResult[] = [
+      ...vectorResults.map((item: SearchResult) => ({
+        content: item.content,
+        filename: item.filename,
+        similarity: item.similarity,
+      })),
 
-      ...keywordResults.map((chunk) => ({
-        content: chunk.content,
-
-        filename: chunk.document.filename,
-
+      ...keywordResults.map((item) => ({
+        content: item.content,
+        filename: item.document.filename,
         similarity: 1,
       })),
     ];
 
     const unique = merged.filter(
-      (item, index, self) =>
-        index === self.findIndex((i) => i.content === item.content),
+      (item: SearchResult, index: number, self: SearchResult[]) =>
+        index ===
+        self.findIndex((i: SearchResult) => i.content === item.content),
     );
 
     return {
-      context: unique.map((item) => item.content).join("\n\n"),
+      context: unique.map((item: SearchResult) => item.content).join("\n\n"),
 
-      sources: unique.map((item) => item.filename),
+      citations: unique.map((item: SearchResult) => ({
+        filename: item.filename,
+
+        similarity: item.similarity,
+
+        excerpt:
+          item.content.length > 300 ? item.content.slice(0, 300) : item.content,
+      })),
     };
   }
 }

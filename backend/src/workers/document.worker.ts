@@ -1,6 +1,6 @@
 import { Worker, Job } from "bullmq";
 
-import PDFParse from "pdf-parse";
+import { PDFParse } from "pdf-parse";
 
 import { bullmqConnection } from "../config/bullmq.js";
 
@@ -36,7 +36,13 @@ async function processDocument(job: Job<DocumentJobData>): Promise<void> {
   try {
     const buffer = Buffer.from(pdfBase64, "base64");
 
-    const parsed = await PDFParse(buffer);
+    const parser = new PDFParse({
+      data: buffer,
+    });
+
+    const parsed = await parser.getText();
+
+    await parser.destroy();
 
     const chunks = await splitText(parsed.text);
 
@@ -66,7 +72,7 @@ async function processDocument(job: Job<DocumentJobData>): Promise<void> {
   }
 }
 
-export const documentWorker = new Worker(
+export const documentWorker = new Worker<DocumentJobData>(
   "document-processing",
 
   processDocument,

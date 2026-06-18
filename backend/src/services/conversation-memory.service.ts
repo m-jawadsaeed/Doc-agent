@@ -1,5 +1,6 @@
 import { llm } from "./llm.service.js";
 
+import type { Message } from "@prisma/client";
 import { MessageRepository } from "../repositories/message.repository.js";
 
 import { ConversationMemoryRepository } from "../repositories/conversationMemory.repository.js";
@@ -18,7 +19,7 @@ export class ConversationMemoryService {
 
     const existing = await this.memory.get(conversationId);
 
-    const transcript = history.map((m) => `${m.role}: ${m.content}`).join("\n");
+    const transcript = history.map((m : Message) => `${m.role}: ${m.content}`).join("\n");
 
     const prompt = `
 

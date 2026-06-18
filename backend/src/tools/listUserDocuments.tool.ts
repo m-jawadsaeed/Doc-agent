@@ -8,11 +8,17 @@ export const listUserDocumentsTool = tool(
     const docs = await prisma.document.findMany({
       where: {
         userId,
+      },
 
-        filename: {
-          contains: query ?? "",
-          mode: "insensitive",
-        },
+      select: {
+        id: true,
+        filename: true,
+        status: true,
+        createdAt: true,
+      },
+
+      orderBy: {
+        createdAt: "desc",
       },
     });
 
@@ -22,7 +28,7 @@ export const listUserDocumentsTool = tool(
   {
     name: "list_user_documents",
 
-    description: "List all uploaded documents",
+    description: "List all user uploaded documents",
 
     schema: z.object({
       userId: z.string(),

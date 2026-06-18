@@ -5,7 +5,19 @@ import { ChatService } from "../services/chat.service.js";
 const service = new ChatService();
 
 export class ChatController {
-  stream = async (req: Request, res: Response) => {
+  public ask = async (req: Request, res: Response): Promise<void> => {
+    const { conversationId, question } = req.body;
+
+    const userId = req.user!.userId;
+
+    const answer = await service.ask(userId, conversationId, question);
+
+    res.json({
+      answer,
+    });
+  };
+
+  public stream = async (req: Request, res: Response): Promise<void> => {
     const { conversationId, question } = req.body;
 
     const userId = req.user!.userId;
