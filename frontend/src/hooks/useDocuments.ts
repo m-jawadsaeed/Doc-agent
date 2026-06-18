@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { documentService } from "../services/document.service";
+import { api } from "../api/client";
 
 export function useDocuments() {
   return useQuery({
     queryKey: ["documents"],
 
-    queryFn: documentService.getDocuments,
+    queryFn: async () => {
+      const response = await api.get("/documents");
+
+      return response.data;
+    },
   });
 }

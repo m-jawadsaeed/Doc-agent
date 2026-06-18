@@ -158,4 +158,22 @@ export class ChatService {
 
     await this.memory.updateMemory(conversationId);
   }
+  public async regenerate(
+    userId: string,
+    conversationId: string,
+  ): Promise<string> {
+    const history = (
+      await this.messages.getRecentHistory(conversationId, 20)
+    ).reverse();
+
+    const lastUserMessage = [...history]
+      .reverse()
+      .find((message) => message.role === MessageRole.USER);
+
+    if (!lastUserMessage) {
+      return "";
+    }
+
+    return this.ask(userId, conversationId, lastUserMessage.content);
+  }
 }

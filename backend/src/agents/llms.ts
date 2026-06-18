@@ -1,4 +1,5 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { ChatGroq } from "@langchain/groq";
+import { env } from "../config/env.js";
 
 import { documentSearchTool } from "../tools/document-search.tool.js";
 
@@ -9,10 +10,9 @@ import { getConversationHistoryTool } from "../tools/getConversationHistory.tool
 import { listUserDocumentsTool } from "../tools/listUserDocuments.tool.js";
 import { getConversationMemoryTool } from "../tools/getConversationMemory.tool.js";
 
-export const llm = new ChatOpenAI({
-  model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
-
-  temperature: 0,
+export const llm =new ChatGroq({
+  apiKey: env.GROQ_API_KEY,
+  model: "llama-3.3-70b-versatile",
 });
 
 export const llmWithTools = llm.bindTools([

@@ -1,17 +1,21 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-
-import { documentService } from "../services/document.service";
+import { api } from "../api/client";
 
 export function useUploadDocument() {
-  const queryClient = useQueryClient();
+  async function upload(files: FileList) {
+    const form = new FormData();
 
-  return useMutation({
-    mutationFn: documentService.uploadDocument,
+    Array.from(files).forEach((file) => {
+      form.append("files", file);
+    });
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["documents"],
-      });
-    },
-  });
+    await api.post("/documents/upload", form, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  }
+
+  return {
+    upload,
+  };
 }

@@ -1,9 +1,11 @@
-import { useMutation } from "@tanstack/react-query";
-
-import { chatService } from "../services/chat.service";
+import { api } from "../api/client";
 
 export function useDeleteConversation() {
-  return useMutation({
-    mutationFn: (id: string) => chatService.deleteConversation(id),
-  });
+  async function remove(conversationId: string) {
+    await api.delete(`/conversations/${conversationId}`);
+  }
+
+  return {
+    remove,
+  };
 }

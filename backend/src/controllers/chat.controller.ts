@@ -17,6 +17,18 @@ export class ChatController {
     });
   };
 
+  public regenerate = async (req: Request, res: Response): Promise<void> => {
+    const userId = req.user!.userId;
+
+    const conversationId = req.body.conversationId;
+
+    const answer = await service.regenerate(userId, conversationId);
+
+    res.json({
+      answer,
+    });
+  };
+
   public stream = async (req: Request, res: Response): Promise<void> => {
     const { conversationId, question } = req.body;
 

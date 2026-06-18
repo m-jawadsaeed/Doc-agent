@@ -18,11 +18,18 @@ export interface Conversation {
 
 export interface Message {
   id: string;
+
   role: "USER" | "ASSISTANT";
+
   content: string;
+
   createdAt: string;
 
   citations?: Citation[];
+}
+
+export interface Memory {
+  summary: string;
 }
 
 export interface CreateConversationResponse {

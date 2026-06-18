@@ -1,6 +1,18 @@
-import { FileText, Database } from "lucide-react";
+import { Database } from "lucide-react";
+
+import { useDocuments } from "../hooks/useDocuments";
+
+import { useUploadDocument } from "../hooks/useUploadDocument";
+
+import { UploadDropzone } from "./upload-dropzone";
+
+import { DocumentList } from "./document-list";
 
 export function DocumentDrawer() {
+  const { data: documents = [] } = useDocuments();
+
+  const { upload } = useUploadDocument();
+
   return (
     <aside
       className="
@@ -22,35 +34,14 @@ export function DocumentDrawer() {
         border-zinc-800
       "
       >
-        <div className="font-semibold">Documents</div>
+        <div className="flex gap-2">
+          <Database size={18} />
+          Documents
+        </div>
       </div>
 
       <div className="p-4">
-        <div
-          className="
-          rounded-xl
-          bg-zinc-900
-          p-4
-        "
-        >
-          <div className="flex gap-3">
-            <Database size={20} />
-
-            <div>
-              <div className="font-medium">Knowledge Base</div>
-
-              <div
-                className="
-                text-xs
-                text-zinc-500
-                mt-1
-              "
-              >
-                Uploaded PDFs
-              </div>
-            </div>
-          </div>
-        </div>
+        <UploadDropzone onUpload={upload} />
       </div>
 
       <div
@@ -58,34 +49,10 @@ export function DocumentDrawer() {
         flex-1
         overflow-y-auto
         px-4
+        pb-4
       "
       >
-        <div
-          className="
-          flex
-          gap-3
-          items-center
-          rounded-xl
-          bg-zinc-900
-          p-3
-          mb-3
-        "
-        >
-          <FileText size={18} />
-
-          <div>
-            <div className="text-sm">No Documents Yet</div>
-
-            <div
-              className="
-              text-xs
-              text-zinc-500
-            "
-            >
-              Upload PDFs to start
-            </div>
-          </div>
-        </div>
+        <DocumentList documents={documents} />
       </div>
     </aside>
   );

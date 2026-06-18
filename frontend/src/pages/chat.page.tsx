@@ -31,47 +31,33 @@ export default function ChatPage() {
   return (
     <div
       className="
-      h-screen
-      flex
-      bg-[#212121]
-      text-white
-    "
+     h-screen
+     flex
+     bg-[#212121]
+     text-white
+   "
     >
+      {" "}
       <ConversationList
         conversations={conversations}
         selected={conversationId}
         onSelect={setConversationId}
       />
-
       <div className="flex-1 flex flex-col">
         <div
           className="
-          h-16
-          border-b
-          border-zinc-800
-          flex
-          items-center
-          justify-between
-          px-6
-        "
+        h-16
+        border-b
+        border-zinc-800
+        flex
+        items-center
+        justify-between
+        px-6
+      "
         >
-          <div
-            className="
-            font-semibold
-            text-lg
-          "
-          >
-            AI Document Assistant
-          </div>
+          <div className="font-semibold text-lg">AI Document Assistant</div>
 
-          <div
-            className="
-            text-sm
-            text-zinc-500
-          "
-          >
-            RAG + Memory + Tools
-          </div>
+          <div className="text-sm text-zinc-500">RAG + Memory + Tools</div>
         </div>
 
         <ChatWindow
@@ -83,7 +69,6 @@ export default function ChatPage() {
           onRegenerate={() => regenerate(conversationId)}
         />
       </div>
-
       <DocumentDrawer />
     </div>
   );

@@ -1,175 +1,199 @@
 generator client {
-  provider = "prisma-client-js"
+provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+provider = "postgresql"
+url      = env("DATABASE_URL")
 }
 
 model User {
-  id String @id @default(uuid())
+id           String   @id @default(uuid())
+email        String   @unique
+passwordHash String
 
-  email String @unique
+role         UserRole @default(USER)
 
-  passwordHash String
+createdAt    DateTime @default(now())
+updatedAt    DateTime @updatedAt
 
-  role UserRole @default(USER)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  documents Document[]
-
-  conversations Conversation[]
-
-  refreshTokens RefreshToken[]
-
-  auditLogs AuditLog[]
+documents     Document[]
+conversations Conversation[]
+refreshTokens RefreshToken[]
+auditLogs     AuditLog[]
+toolUsages    ToolUsage[]
 }
+
 enum UserRole {
-  USER
-  ADMIN
+USER
+ADMIN
 }
+
 model Document {
-  id String @id @default(uuid())
+id            String   @id @default(uuid())
 
-  userId String
+userId        String
 
-  filename String
+filename      String
+status        DocumentStatus
 
-  status DocumentStatus
+extractedText String?
+summary       String?
 
-  extractedText String?
+createdAt     DateTime @default(now())
+updatedAt     DateTime @updatedAt
 
-  summary String?
+user          User @relation(fields: [userId], references: [id])
 
-  createdAt DateTime @default(now())
+chunks        DocumentChunk[]
 
-  updatedAt DateTime @updatedAt
-
-  user User @relation(fields:[userId], references:[id])
-
-  chunks DocumentChunk[]
-
-  @@index([userId])
+@@index([userId])
 }
 
 model DocumentChunk {
-  id         String   @id @default(uuid())
+id         String   @id @default(uuid())
 
-  content    String
+content    String
+metadata   Json?
 
-  metadata   Json?
+// Use Json? temporarily if pgvector is not configured
+embedding  Json?
 
-  embedding  Unsupported("vector")
+documentId String
 
-  documentId String
+document   Document @relation(fields: [documentId], references: [id])
 
-  document   Document @relation(fields: [documentId], references: [id])
+createdAt  DateTime @default(now())
 
-  createdAt DateTime @default(now())
+@@index([documentId])
 }
 
 model Conversation {
-  id        String   @id @default(uuid())
+id        String   @id @default(uuid())
 
-  userId    String
+userId    String
 
-  title     String
+title     String
 
-  createdAt DateTime @default(now())
+pinned    Boolean  @default(false)
 
-  user User @relation(fields: [userId], references: [id])
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
 
-  messages Message[]
+user      User @relation(fields: [userId], references: [id])
+
+messages       Message[]
+memory         ConversationMemory?
+toolExecutions ToolExecution[]
+
+@@index([userId])
 }
 
 model Message {
-  id String @id @default(uuid())
-
-  conversationId String
-
-  role MessageRole
-
-  content String
-
-  tokenCount Int
-
-  createdAt DateTime @default(now())
-
-  conversation Conversation @relation(fields:[conversationId], references:[id])
-}
-
-model RefreshToken {
-  id String @id @default(uuid())
-
-  token String
-
-  expiresAt DateTime
-
-  userId String
-
-  user User @relation(fields:[userId], references:[id])
-}
-
-model AuditLog {
-  id String @id @default(uuid())
-
-  userId String
-
-  action String
-
-  metadata Json
-
-  createdAt DateTime @default(now())
-
-  user User @relation(fields:[userId], references:[id])
-}
-
-enum MessageRole {
-  USER
-  ASSISTANT
-  SYSTEM
-}
-
-enum DocumentStatus {
-  PROCESSING
-  READY
-  FAILED
-}
-
-model ConversationMemory {
-  id             String @id @default(uuid())
-
-  conversationId String @unique
-
-  summary        String
-
-  updatedAt      DateTime @updatedAt
-}
-
-
-model ToolExecution {
-id String @id @default(uuid())
+id             String @id @default(uuid())
 
 conversationId String
 
-toolName String
+role           MessageRole
 
-input Json
+content        String
 
-output Json
+citations      Json?
+
+tokenCount     Int
+
+createdAt      DateTime @default(now())
+
+conversation   Conversation @relation(fields: [conversationId], references: [id])
+
+@@index([conversationId])
+}
+
+model RefreshToken {
+id        String   @id @default(uuid())
+
+token     String   @unique
+
+expiresAt DateTime
+
+userId    String
 
 createdAt DateTime @default(now())
+
+user      User @relation(fields: [userId], references: [id])
+
+@@index([userId])
+}
+
+model AuditLog {
+id        String   @id @default(uuid())
+
+userId    String
+
+action    String
+
+metadata  Json
+
+createdAt DateTime @default(now())
+
+user      User @relation(fields: [userId], references: [id])
+
+@@index([userId])
+}
+
+enum MessageRole {
+USER
+ASSISTANT
+SYSTEM
+}
+
+enum DocumentStatus {
+PROCESSING
+READY
+FAILED
+}
+
+model ConversationMemory {
+id             String @id @default(uuid())
+
+conversationId String @unique
+
+summary        String
+
+updatedAt      DateTime @updatedAt
+
+conversation   Conversation @relation(fields: [conversationId], references: [id])
+
+@@index([conversationId])
+}
+
+model ToolExecution {
+id             String @id @default(uuid())
+
+conversationId String
+
+toolName       String
+
+input          Json
+output         Json
+
+createdAt      DateTime @default(now())
+
+conversation   Conversation @relation(fields: [conversationId], references: [id])
+
+@@index([conversationId])
 }
 
 model ToolUsage {
-  id String @id @default(uuid())
+id         String @id @default(uuid())
 
-  userId String
+userId     String
 
-  toolName String
+toolName   String
 
-  createdAt DateTime @default(now())
+createdAt  DateTime @default(now())
+
+user       User @relation(fields: [userId], references: [id])
+
+@@index([userId])
 }

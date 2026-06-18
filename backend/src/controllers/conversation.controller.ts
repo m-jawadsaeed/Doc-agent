@@ -10,11 +10,9 @@ export class ConversationController {
       return;
     }
 
-    const userId = req.user.userId;
-
     const conversations = await prisma.conversation.findMany({
       where: {
-        userId,
+        userId: req.user.userId,
       },
 
       include: {
@@ -26,9 +24,14 @@ export class ConversationController {
         },
       },
 
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: [
+        {
+          pinned: "desc",
+        },
+        {
+          updatedAt: "desc",
+        },
+      ],
     });
 
     res.json(conversations);
@@ -42,14 +45,11 @@ export class ConversationController {
       return;
     }
 
-    const userId = req.user.userId;
-
-    const id = String(req.params.id);
-
     const conversation = await prisma.conversation.findFirst({
       where: {
-        id,
-        userId,
+        id: String(req.params.id),
+
+        userId: req.user.userId,
       },
 
       include: {
@@ -65,6 +65,7 @@ export class ConversationController {
       res.status(404).json({
         message: "Conversation not found",
       });
+
       return;
     }
 
@@ -79,17 +80,17 @@ export class ConversationController {
       return;
     }
 
-    const userId = req.user.userId;
-
     const conversation = await prisma.conversation.create({
       data: {
-        userId,
+        userId: req.user.userId,
+
         title: "New Chat",
       },
     });
 
     res.status(201).json(conversation);
   };
+
   messages = async (req: Request, res: Response): Promise<void> => {
     if (!req.user) {
       res.status(401).json({
@@ -103,6 +104,7 @@ export class ConversationController {
     const conversation = await prisma.conversation.findFirst({
       where: {
         id: conversationId,
+
         userId: req.user.userId,
       },
     });
@@ -111,6 +113,7 @@ export class ConversationController {
       res.status(404).json({
         message: "Conversation not found",
       });
+
       return;
     }
 
@@ -127,22 +130,100 @@ export class ConversationController {
     res.json(messages);
   };
 
+  memory = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      res.status(401).json({
+        message: "Unauthorized",
+      });
+
+      return;
+    }
+
+    const memory = await prisma.conversationMemory.findUnique({
+      where: {
+        conversationId: String(req.params.id),
+      },
+    });
+
+    res.json({
+      summary: memory?.summary ?? "",
+
+      updatedAt: memory?.updatedAt ?? null,
+    });
+  };
+
+  rename = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      res.status(401).json({
+        message: "Unauthorized",
+      });
+
+      return;
+    }
+
+    const updated = await prisma.conversation.update({
+      where: {
+        id: String(req.params.id),
+      },
+
+      data: {
+        title: String(req.body.title ?? ""),
+      },
+    });
+
+    res.json(updated);
+  };
+
+  pin = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      res.status(401).json({
+        message: "Unauthorized",
+      });
+
+      return;
+    }
+
+    const conversation = await prisma.conversation.findUnique({
+      where: {
+        id: String(req.params.id),
+      },
+    });
+
+    if (!conversation) {
+      res.status(404).json({
+        message: "Conversation not found",
+      });
+
+      return;
+    }
+
+    const updated = await prisma.conversation.update({
+      where: {
+        id: conversation.id,
+      },
+
+      data: {
+        pinned: !conversation.pinned,
+      },
+    });
+
+    res.json(updated);
+  };
+
   delete = async (req: Request, res: Response): Promise<void> => {
     if (!req.user) {
       res.status(401).json({
         message: "Unauthorized",
       });
+
       return;
     }
 
-    const userId = req.user.userId;
-
-    const id = String(req.params.id);
-
     await prisma.conversation.deleteMany({
       where: {
-        id,
-        userId,
+        id: String(req.params.id),
+
+        userId: req.user.userId,
       },
     });
 
