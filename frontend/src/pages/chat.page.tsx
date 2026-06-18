@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { ConversationList } from "../components/conversation-list";
 import { ChatWindow } from "../components/chat-window";
+import { DocumentDrawer } from "../components/document-drawer";
 
 import { useConversations } from "../hooks/useConversations";
 import { useMessages } from "../hooks/useMessages";
@@ -15,7 +16,7 @@ export default function ChatPage() {
 
   const { data: conversations = [] } = useConversations();
 
-  const { answer, stream, streaming } = useStreamChat();
+  const { answer, stream, streaming, stop, regenerate } = useStreamChat();
 
   useEffect(() => {
     const id = searchParams.get("id");
@@ -28,7 +29,14 @@ export default function ChatPage() {
   const { data: messages = [] } = useMessages(conversationId);
 
   return (
-    <div className="h-screen flex bg-[#212121] text-white">
+    <div
+      className="
+      h-screen
+      flex
+      bg-[#212121]
+      text-white
+    "
+    >
       <ConversationList
         conversations={conversations}
         selected={conversationId}
@@ -43,12 +51,27 @@ export default function ChatPage() {
           border-zinc-800
           flex
           items-center
+          justify-between
           px-6
-          text-lg
-          font-semibold
         "
         >
-          AI Document Assistant
+          <div
+            className="
+            font-semibold
+            text-lg
+          "
+          >
+            AI Document Assistant
+          </div>
+
+          <div
+            className="
+            text-sm
+            text-zinc-500
+          "
+          >
+            RAG + Memory + Tools
+          </div>
         </div>
 
         <ChatWindow
@@ -56,8 +79,12 @@ export default function ChatPage() {
           answer={answer}
           loading={streaming}
           onSend={(question) => stream(conversationId, question)}
+          onStop={stop}
+          onRegenerate={() => regenerate(conversationId)}
         />
       </div>
+
+      <DocumentDrawer />
     </div>
   );
 }

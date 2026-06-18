@@ -7,55 +7,58 @@ import { UploadCloud } from "lucide-react";
 import { useAuthStore } from "../store/auth.store";
 
 export function DocumentUpload() {
-  const token =
-    useAuthStore((s) => s.accessToken);
+  const token = useAuthStore((state) => state.accessToken);
 
-  const { getRootProps, getInputProps } =
-    useDropzone({
-      accept: {
-        "application/pdf": [".pdf"],
-      },
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    accept: {
+      "application/pdf": [".pdf"],
+    },
 
-      onDrop: async (files) => {
-        const form = new FormData();
+    multiple: false,
 
-        form.append("file", files[0]);
+    onDrop: async (files) => {
+      if (!files.length) {
+        return;
+      }
 
-        await axios.post(
-          `${import.meta.env.VITE_API_URL}/documents/upload`,
-          form,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+      const formData = new FormData();
+
+      formData.append("file", files[0]);
+
+      await axios.post(
+        `${import.meta.env.VITE_API_URL}/documents/upload`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
           },
-        );
-      },
-    });
+        },
+      );
+    },
+  });
 
   return (
     <div
       {...getRootProps()}
-      className="
+      className={`
+      rounded-xl
       border-2
       border-dashed
-      border-zinc-700
-      rounded-xl
-      p-8
+      p-6
       text-center
       cursor-pointer
-      hover:border-white
       transition
-    "
+
+      ${isDragActive ? "border-white bg-zinc-900" : "border-zinc-700"}
+    `}
     >
       <input {...getInputProps()} />
 
-      <UploadCloud
-        className="mx-auto mb-4"
-        size={32}
-      />
+      <UploadCloud size={28} className="mx-auto mb-3" />
 
-      <p>Drop PDF here</p>
+      <div className="font-medium">Upload PDF</div>
+
+      <div className="text-sm text-zinc-500 mt-1">Drag & drop or click</div>
     </div>
   );
 }

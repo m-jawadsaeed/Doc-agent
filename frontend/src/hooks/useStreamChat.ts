@@ -1,78 +1,123 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { useAuthStore } from "../store/auth.store";
+import { api } from "../api/client";
 
 export function useStreamChat() {
-  const token = useAuthStore((state) => state.accessToken);
+  const [answer, setAnswer] = useState("");
 
   const [streaming, setStreaming] = useState(false);
 
-  const [answer, setAnswer] = useState("");
-
-  const [error, setError] = useState<string | null>(null);
+  const controllerRef =
+    useRef<AbortController | null>(null);
 
   async function stream(
     conversationId: string,
     question: string,
-  ): Promise<void> {
+  ) {
+    setAnswer("");
+    setStreaming(true);
+
+    const controller =
+      new AbortController();
+
+    controllerRef.current =
+      controller;
+
     try {
-      setStreaming(true);
+      const response =
+        await fetch(
+          `${import.meta.env.VITE_API_URL}/chat/stream`,
+          {
+            method: "POST",
 
-      setAnswer("");
+            headers: {
+              "Content-Type":
+                "application/json",
 
-      setError(null);
+              Authorization: `Bearer ${
+                localStorage.getItem(
+                  "accessToken",
+                ) ?? ""
+              }`,
+            },
 
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/chat/stream`,
-        {
-          method: "POST",
+            body: JSON.stringify({
+              conversationId,
+              question,
+            }),
 
-          headers: {
-            Authorization: `Bearer ${token}`,
-
-            "Content-Type": "application/json",
+            signal:
+              controller.signal,
           },
-
-          body: JSON.stringify({
-            conversationId,
-            question,
-          }),
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error(`Request failed (${response.status})`);
-      }
+        );
 
       if (!response.body) {
-        throw new Error("No response body");
+        return;
       }
 
-      const reader = response.body.getReader();
+      const reader =
+        response.body.getReader();
 
-      const decoder = new TextDecoder();
+      const decoder =
+        new TextDecoder();
 
       while (true) {
-        const { done, value } = await reader.read();
+        const {
+          done,
+          value,
+        } =
+          await reader.read();
 
         if (done) {
           break;
         }
 
-        const chunk = decoder.decode(value);
+        const chunk =
+          decoder.decode(value);
 
-        const lines = chunk.split("\n");
+        const tokens =
+          chunk
+            .split("data:")
+            .map((item) =>
+              item.trim(),
+            )
+            .filter(Boolean);
 
-        for (const line of lines) {
-          if (line.startsWith("data:")) {
-            const tokenText = line.replace("data:", "");
-
-            setAnswer((previous) => previous + tokenText);
-          }
+        for (const token of tokens) {
+          setAnswer(
+            (prev) =>
+              prev + token,
+          );
         }
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Chat failed");
+    } catch {
+      //
+    } finally {
+      setStreaming(false);
+    }
+  }
+
+  function stop() {
+    controllerRef.current?.abort();
+    setStreaming(false);
+  }
+
+  async function regenerate(
+    conversationId: string,
+  ) {
+    setAnswer("");
+    setStreaming(true);
+
+    try {
+      const response =
+        await api.post(
+          "/chat/regenerate",
+          {
+            conversationId,
+          },
+        );
+
+      setAnswer(response.data.answer);
     } finally {
       setStreaming(false);
     }
@@ -80,8 +125,9 @@ export function useStreamChat() {
 
   return {
     answer,
-    error,
-    stream,
     streaming,
+    stream,
+    stop,
+    regenerate,
   };
 }

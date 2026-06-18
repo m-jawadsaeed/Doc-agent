@@ -21,6 +21,13 @@ export class ChatService {
     return response.data;
   }
 
+  public async renameConversation(id: string, title: string): Promise<void> {
+    await api.patch(`/conversations/${id}`, { title });
+  }
+
+  public async deleteConversation(id: string): Promise<void> {
+    await api.delete(`/conversations/${id}`);
+  }
   public async createConversation(): Promise<CreateConversationResponse> {
     const response =
       await api.post<CreateConversationResponse>("/conversations");
